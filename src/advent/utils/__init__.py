@@ -4,6 +4,14 @@ from collections.abc import Generator, Iterable
 
 class Utils:
     @staticmethod
+    def mul(it: Iterable[int | float], start: int | float = 1) -> int:
+        """Similar to sum, returns the multiplication of all numbers in the iterable."""
+        value = start
+        for n in it:
+            value *= n
+        return value
+
+    @staticmethod
     def chunks[T](it: Iterable[T], n: int = 2, exact: bool = True) -> Generator[tuple[T, ...]]:
         """A generator that returns chunks of size `n` from the iterable."""
         it = iter(it)
