@@ -16,10 +16,10 @@ class Day01(Solver):
         counter = Counter(nums)
         self.store.common = counter.most_common()
 
-    def part1(self) -> int:
+    def part1(self) -> int | float:
         """Solve part 1."""
         return self.utils.mul(n for n, _ in self.store.common[:3])
 
-    def part2(self) -> int:
+    def part2(self) -> int | float:
         """Solve part 2."""
         return self.utils.mul(n for n, _ in self.store.common[-3:])

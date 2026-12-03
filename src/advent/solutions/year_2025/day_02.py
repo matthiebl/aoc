@@ -32,8 +32,8 @@ class Day02(Solver):
             for n in range(a, b + 1):
                 id_ = str(n)
                 length = len(id_)
-                for l in range(1, length // 2 + 1):
-                    if id_ == (id_[:l] * (length // l)):
+                for ll in range(1, length // 2 + 1):
+                    if id_ == (id_[:ll] * (length // ll)):
                         invalid_sum += n
                         break
         return invalid_sum

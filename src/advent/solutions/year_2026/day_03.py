@@ -21,6 +21,7 @@ class Day03(Solver):
         Check all pairs on the same horizontal and look for matching
         trees to make the bottom two corners.
         """
+        # Pre-compute all trees by row to get exact search space.
         tree_rows = defaultdict(list)
         for t in self.store.trees:
             tree_rows[t.y].append(t.x)
@@ -47,6 +48,8 @@ class Day03(Solver):
             for t2 in self.store.trees:
                 # Only ever look for the second tree above and strictly to the right.
                 # This prevents finding the same square twice.
+                if t1.y < t2.y:
+                    break
                 if t1.x > t2.x or t1.y <= t2.y:
                     continue
 

@@ -34,10 +34,10 @@ class Point:
     def __mul__(self, scalar: int) -> "Point":
         return Point(self.x * scalar, self.y * scalar)
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self.x, self.y))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[int]:
         yield self.x
         yield self.y
 

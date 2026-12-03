@@ -4,7 +4,6 @@ https://adventofcode.com/2019/day/8
 """
 
 from advent.core import Solver
-from advent.utils.input_string import InputString
 
 
 class Day08(Solver):

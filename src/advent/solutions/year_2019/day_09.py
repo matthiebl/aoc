@@ -17,10 +17,10 @@ class Day09(Solver):
         """Solve part 1."""
         boost = Intcode(self.input.nums(), queue=[1])
         boost.run()
-        return boost.output.pop()
+        return int(boost.output.pop())
 
     def part2(self) -> int:
         """Solve part 2."""
         boost = Intcode(self.input.nums(), queue=[2])
         boost.run()
-        return boost.output.pop()
+        return int(boost.output.pop())
