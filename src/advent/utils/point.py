@@ -34,6 +34,9 @@ class Point:
     def __mul__(self, scalar: int) -> "Point":
         return Point(self.x * scalar, self.y * scalar)
 
+    def __hash__(self):
+        return hash((self.x, self.y))
+
     def __iter__(self):
         yield self.x
         yield self.y
