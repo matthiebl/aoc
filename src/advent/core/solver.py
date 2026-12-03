@@ -54,12 +54,17 @@ class Solver(ABC):
     def solution_dir(self) -> Path:
         return Path(f"src/advent/solutions/year_{self.year}")
 
-    def load_input(self, input_path: str | None = None) -> None:
+    def load_input(self, input_path: str | None = None, literal: str | None = None) -> None:
         """
-        Load input data from file.
+        Load input data.
 
+        Uses the literal string if provided.
         Uses the default path to stored input if `None`.
         """
+        if literal is not None:
+            self.input = InputString(literal)
+            return
+
         if input_path is None:
             path = Path(f"inputs/{self.year}/day_{self.day:02d}.txt")
         else:

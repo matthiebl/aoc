@@ -1,5 +1,6 @@
 """Point and coordinate utilities."""
 
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import ClassVar
@@ -33,6 +34,10 @@ class Point:
     def __mul__(self, scalar: int) -> "Point":
         return Point(self.x * scalar, self.y * scalar)
 
+    def __iter__(self):
+        yield self.x
+        yield self.y
+
     @staticmethod
     def of(x: int, y: int) -> "Point":
         return Point(x, y)
@@ -45,6 +50,10 @@ class Point:
     def manhattan_distance(self, other: "Point") -> int:
         """Calculate Manhattan distance to another point."""
         return abs(self.x - other.x) + abs(self.y - other.y)
+
+    def angle_to(self, other: "Point") -> float:
+        """Calculate the angle in radians to another point."""
+        return math.atan2(other.y - self.y, other.x - self.x)
 
     def neighbors4(self) -> Iterator["Point"]:
         """Yield 4 orthogonal neighbors (up, down, left, right)."""
