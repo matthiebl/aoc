@@ -23,9 +23,9 @@ class Day03(Solver):
         """
         squares = 0
 
-        for t1 in self.store.trees:
-            for t2 in self.store.trees:
-                if t1 == t2 or t1.x >= t2.x or t1.y >= t2.y or t2.x - t1.x != t2.y - t1.y:
+        for i, t1 in enumerate(self.store.trees):
+            for t2 in self.store.trees[i + 1 :]:
+                if t1.x >= t2.x or t1.y >= t2.y or t2.x - t1.x != t2.y - t1.y:
                     continue
                 if (t1.x, t2.y) in self.store.tree_set and (t2.x, t1.y) in self.store.tree_set:
                     squares += 1
@@ -42,6 +42,9 @@ class Day03(Solver):
 
         for i, t1 in enumerate(self.store.trees):
             for t2 in self.store.trees[i + 1 :]:
+                if t1.x > t2.x or t1.y > t2.y:
+                    continue
+
                 hyp_angle = t1.angle_to(t2)
                 adj_distance = t1.distance(t2) / 2**0.5
 
@@ -49,15 +52,19 @@ class Day03(Solver):
 
                 is_square = True
                 for angle in [hyp_angle + math.pi / 4, hyp_angle - math.pi / 4]:
-                    exp_x = t1.x + adj_distance * math.cos(angle)
-                    exp_y = t1.y + adj_distance * math.sin(angle)
+                    if not is_square:
+                        break
+
+                    act_x = t1.x + adj_distance * math.cos(angle)
+                    act_y = t1.y + adj_distance * math.sin(angle)
+                    x, y = round(act_x), round(act_y)
 
                     is_square &= (
-                        math.isclose(exp_x, round(exp_x), abs_tol=1e-9)
-                        and math.isclose(exp_y, round(exp_y), abs_tol=1e-9)
-                        and (round(exp_x), round(exp_y)) in self.store.tree_set
+                        math.isclose(act_x, x, abs_tol=1e-9)
+                        and math.isclose(act_y, y, abs_tol=1e-9)
+                        and (x, y) in self.store.tree_set
                     )
-                    corners.append((round(exp_x), round(exp_y)))
+                    corners.append((x, y))
 
                 if is_square:
                     squares.add(tuple(sorted(corners)))
