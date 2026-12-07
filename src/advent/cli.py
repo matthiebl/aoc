@@ -76,24 +76,27 @@ TEMPLATE = '''"""
 https://adventofcode.com/{year}/day/{day}
 """
 
+from functools import cached_property
+
 from advent.core import Solver
 
 
 class Day{day:02d}(Solver):
     """Solution for day {day}."""
 
-    def prepare(self) -> None:
-        pass
+    @cached_property
+    def data(self) -> list:
+        return self.input.lines()
 
     def part1(self) -> int:
         """Solve part 1."""
-        lines = self.input.lines()
+        lines = self.data
         # TODO: Implement solution
         return 0
 
     def part2(self) -> int:
         """Solve part 2."""
-        lines = self.input.lines()
+        lines = self.data
         # TODO: Implement solution
         return 0
 '''

@@ -31,7 +31,6 @@ class Solver(ABC):
         self.Point = Point
         self.store: SimpleNamespace = SimpleNamespace()
 
-    @abstractmethod
     def prepare(self) -> None:
         pass
 
