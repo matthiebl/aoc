@@ -4,6 +4,7 @@ https://adventofcode.com/2026/day/8
 """
 
 from functools import cached_property
+from math import floor
 
 from advent.core import Solver
 
@@ -14,44 +15,37 @@ class Day08(Solver):
     START_OFFSET = 100000000000000
 
     @cached_property
-    def data(self) -> list:
-        return self.input.lines()
+    def password_location(self) -> tuple[int, int]:
+        start, length = self.input.nums()
+        return start - 1, length
+
+    @cached_property
+    def seed(self) -> str:
+        return self.input.lines()[0].split()[-1]
+
+    def get_character(self, index: int) -> str:
+        if index < len(self.seed):
+            return self.seed[index]
+
+        index -= len(self.seed)
+
+        # Find n, for which nth triangle number index falls after.
+        # This is the quadratic formula resolution of the standard
+        # triangle number formula on the following line.
+        n = floor(((8 * index + 1) ** 0.5 - 1) / 2)
+        # Find the triangle number m itself
+        m = n * (n + 1) // 2
+        # The character is index steps back (due to reverse order)
+        # from the end of the range [n, n + n + m]
+        return self.get_character(2 * n + m - index)
 
     def part1(self) -> str:
         """Solve part 1."""
-        lines = self.data
-        password = lines[0].split(": ")[-1]
-        start, length = self.input.nums()
-        i = 0
-        while len(password) < start + length + 2:
-            password = self.iter_password(password, i, i + 1)
-            i += 1
-
-        start -= 1
-        return password[start : start + length]
+        start, length = self.password_location
+        return "".join(self.get_character(i) for i in range(start, start + length))
 
     def part2(self) -> str:
         """Solve part 2."""
-        lines = self.data
-        password = lines[0].split(": ")[-1]
-        start, length = self.input.nums()
+        start, length = self.password_location
         start += self.START_OFFSET
-        i = 0
-        target_length = 2 * ((start * 2) ** 0.5)
-        while len(password) < target_length:
-            password = self.iter_password(password, i, i + 1)
-            i += 1
-
-        pass_len = len(password)
-        while pass_len < start:
-            if pass_len + i + 1 > start:
-                break
-            pass_len += i + 1
-            i += 1
-        start -= 1
-        potential_start = start - pass_len
-        interesting_part = password[i : i + i + 1][::-1]
-        return interesting_part[potential_start : potential_start + length]
-
-    def iter_password(self, password: str, start: int, length: int) -> str:
-        return password + password[start : start + length][::-1]
+        return "".join(self.get_character(i) for i in range(start, start + length))
