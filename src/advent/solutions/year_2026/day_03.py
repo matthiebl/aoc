@@ -4,17 +4,23 @@ https://adventofcode.com/2026/day/3
 """
 
 from collections import defaultdict
+from functools import cached_property
 
 from advent.core import Solver
+from advent.utils.point import Point
 
 
 class Day03(Solver):
     """Solution for day 3."""
 
-    def prepare(self) -> None:
+    @cached_property
+    def trees(self) -> list[Point]:
         grid = self.input.grid()
-        self.store.trees = grid.find_all("#")
-        self.store.tree_set = set((t.x, t.y) for t in self.store.trees)
+        return grid.find_all("#")
+
+    @cached_property
+    def tree_set(self) -> set[tuple[int, int]]:
+        return set((t.x, t.y) for t in self.trees)
 
     def part1(self) -> int:
         """
@@ -23,7 +29,7 @@ class Day03(Solver):
         """
         # Pre-compute all trees by row to get exact search space.
         tree_rows = defaultdict(list)
-        for t in self.store.trees:
+        for t in self.trees:
             tree_rows[t.y].append(t.x)
 
         squares = 0
@@ -32,7 +38,7 @@ class Day03(Solver):
             for i, x1 in enumerate(row):
                 for x2 in row[i + 1 :]:
                     y2 = y1 + x2 - x1
-                    if (x1, y2) in self.store.tree_set and (x2, y2) in self.store.tree_set:
+                    if (x1, y2) in self.tree_set and (x2, y2) in self.tree_set:
                         squares += 1
 
         return squares
@@ -44,8 +50,8 @@ class Day03(Solver):
         """
         squares = 0
 
-        for t1 in self.store.trees:
-            for t2 in self.store.trees:
+        for t1 in self.trees:
+            for t2 in self.trees:
                 # Only ever look for the second tree above and strictly to the right.
                 # This prevents finding the same square twice.
                 if t1.y < t2.y:
@@ -58,7 +64,7 @@ class Day03(Solver):
                 t3 = (t1.x + dy, t1.y + dx)
                 t4 = (t2.x + dy, t2.y + dx)
 
-                if t3 in self.store.tree_set and t4 in self.store.tree_set:
+                if t3 in self.tree_set and t4 in self.tree_set:
                     squares += 1
 
         return squares

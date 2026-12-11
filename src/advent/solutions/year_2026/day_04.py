@@ -11,18 +11,20 @@ from advent.core import Solver
 class Day04(Solver):
     """Solution for day 4."""
 
+    UNKNOWN = "?"
+
     @cached_property
     def barcodes(self) -> list[str]:
         return self.input.lines()
 
     def valid_sequence_length(self, barcode: str, length: int) -> bool:
         sequences = self.utils.chunks(barcode, length, exact=False)
-        mask = ["?"] * length
+        mask = [self.UNKNOWN] * length
         for sequence in sequences:
             for i, colour in enumerate(sequence):
-                if colour == "?":
+                if colour == self.UNKNOWN:
                     continue
-                if mask[i] != "?" and mask[i] != colour:
+                if mask[i] != self.UNKNOWN and mask[i] != colour:
                     return False
                 mask[i] = colour
         return True

@@ -13,7 +13,7 @@ class Day05(Solver):
     """Solution for day 5."""
 
     @cached_property
-    def buttons(self) -> None:
+    def buttons(self) -> list[str]:
         return [b[1:-1] for b in self.input.strip().split()]
 
     def part1(self) -> int:
