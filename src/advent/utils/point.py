@@ -34,6 +34,9 @@ class Point:
     def __mul__(self, scalar: int) -> "Point":
         return Point(self.x * scalar, self.y * scalar)
 
+    def __lt__(self, other: "Point") -> bool:
+        return True
+
     def __hash__(self) -> int:
         return hash((self.x, self.y))
 
