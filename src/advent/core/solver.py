@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from advent.utils import Utils
+from advent.utils.graph import Graph
 from advent.utils.grid import Grid
 from advent.utils.input_string import InputString
 from advent.utils.point import Point
@@ -28,6 +29,7 @@ class Solver(ABC):
         self.utils = Utils
         self.input: InputString = InputString("")
         self.Grid = Grid
+        self.Graph = Graph
         self.Point = Point
         self.store: SimpleNamespace = SimpleNamespace()
 
