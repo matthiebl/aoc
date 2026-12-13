@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 class Graph[T]:
     """Graph operations"""
 
+    type NeighbourIterator[N] = Callable[[N], Iterator[tuple[N, int]]]
+
     def __init__(self) -> None:
         self.nodes: set[T] = set()
         self.edges: dict[T, list[Graph.Edge]] = defaultdict(list[Graph.Edge[T]])
@@ -32,11 +34,32 @@ class Graph[T]:
         cost: float = 1
 
     @staticmethod
+    def dijkstras[N](
+        source: N,
+        neighbours: NeighbourIterator[N],
+    ) -> tuple[dict[N, int], dict[N, N]]:
+        dist: dict[N, int] = {source: 0}
+        prev: dict[N, N] = {}
+        pq = PQ[int, N]()
+        pq.push(0, source)
+        while pq:
+            cost, node = pq.pop()
+            if node in dist and cost > dist[node]:
+                continue
+            for adj, w in neighbours(node):
+                tentative = cost + w
+                if adj not in dist or tentative < dist[adj]:
+                    dist[adj] = tentative
+                    prev[adj] = node
+                    pq.push(tentative, adj)
+        return dist, prev
+
+    @staticmethod
     def a_star[N](
         source: N,
         target: N,
         heuristic: Callable[[N], int],
-        neighbours: Callable[[N], Iterator[tuple[N, int]]],
+        neighbours: NeighbourIterator[N],
     ):
         dist: dict[N, int] = {source: 0}
         visited: set[N] = set()
@@ -63,6 +86,10 @@ class GGraph(Graph):
     type Node = complex
     type EdgeDict = dict[Node, dict[Node, int]]
 
+    DIR = (-1j, 1j, -1, 1)
+    UDLR = {c: d for c, d in zip("UDLR", DIR)}
+    UDLR_OPP = {"U": "D", "D": "U", "L": "R", "R": "L"}
+
     ### Initialisers
 
     def __init__(self, width: int, height: int):
@@ -79,9 +106,7 @@ class GGraph(Graph):
         graph.nodes = {
             x + y * 1j: c for y, row in enumerate(lines) for x, c in enumerate(row) if is_node(c)
         }
-        graph.edges = {
-            n: {n + d: 1 for d in (1, -1, 1j, -1j) if n + d in graph.nodes} for n in graph.nodes
-        }
+        graph.edges = {n: {n + d: 1 for d in cls.DIR if n + d in graph.nodes} for n in graph.nodes}
         return graph
 
     ### General
@@ -122,42 +147,10 @@ class GGraph(Graph):
         raise RuntimeError(f"there is no path from {source} to {target}")
 
     def dijkstras(self, source: complex) -> tuple[dict[Node, int], dict[Node, Node]]:
-        dist: dict[GGraph.Node, int] = {source: 0}
-        prev: dict[GGraph.Node, GGraph.Node] = {}
-        pq = PQ[int, complex]()
-        pq.push(0, source)
-        while pq:
-            cost, node = pq.pop()
-            if node in dist and cost > dist[node]:
-                continue
-            for adj, w in self.edges[node].items():
-                tentative = cost + w
-                if adj not in dist or tentative < dist[adj]:
-                    dist[adj] = tentative
-                    prev[adj] = node
-                    pq.push(tentative, adj)
-        return dist, prev
+        return Graph.dijkstras(source, lambda n: self.edges[n].items())
 
     def a_star(self, source: Node, target: Node, heuristic: Callable[[Node], int] = lambda _: 0):
         return Graph.a_star(source, target, heuristic, lambda n: self.edges[n].items())
-        dist: dict[GGraph.Node, int] = {}
-        dist[source] = 0
-        visited: set[GGraph.Node] = set()
-        pq = PQ[int, complex]()
-        pq.push(0, source)
-        while pq:
-            _, node = pq.pop()
-            if node == target:
-                return dist[node]
-            if node in visited:
-                continue
-            visited.add(node)
-            for adj, w in self.edges[node].items():
-                tentative = dist[node] + w
-                if adj not in dist or tentative < dist[adj]:
-                    dist[adj] = tentative
-                    pq.push(tentative + heuristic(adj), adj)
-        raise RuntimeError(f"there is no path from {source} to {target}")
 
     ### Transforms
 
