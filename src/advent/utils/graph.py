@@ -1,7 +1,7 @@
 """Graph utilities"""
 
-from collections import defaultdict, deque
-from collections.abc import Callable, Iterator
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from heapq import heappop, heappush
 from typing import TYPE_CHECKING
@@ -10,33 +10,57 @@ if TYPE_CHECKING:
     from _typeshed import SupportsRichComparison
 
 
-class Graph[T]:
+class Graph[N, V]:
     """Graph operations"""
 
-    type NeighbourIterator[N] = Callable[[N], Iterator[tuple[N, int]]]
+    type NeighbourIterator = Callable[[N], Iterator[tuple[N, int]]]
 
-    def __init__(self) -> None:
-        self.nodes: set[T] = set()
-        self.edges: dict[T, list[Graph.Edge]] = defaultdict(list[Graph.Edge[T]])
+    def __init__(self):
+        self.nodes: dict[N, V] = {}
+        self.edges: dict[N, dict[N, int]] = {}
 
-    def add_node(self, v: T) -> None:
-        self.nodes.add(v)
+    ### General
 
-    def add_edge(self, v: T, w: T, cost: float = 1) -> None:
-        self.add_node(v)
-        self.add_node(w)
-        self.edges[v].append(Graph.Edge(v, w, cost))
+    def add_node(self, node: N, value: V) -> None:
+        self.nodes[node] = value
+        if node not in self.edges:
+            self.edges[node] = {}
 
-    @dataclass
-    class Edge[U]:
-        origin: U
-        to: U
-        cost: float = 1
+    def add_edge(self, u: N, v: N, weight: int = 1) -> None:
+        if u not in self.edges:
+            self.edges[u] = {}
+        self.edges[u][v] = weight
+
+    def find_all(self, value: V) -> Iterator[N]:
+        for node, v in self.nodes.items():
+            if v == value:
+                yield node
+
+    def find(self, value: V) -> N:
+        return next(self.find_all(value))
+
+    ### Pathfinding and Searches
 
     @staticmethod
-    def dijkstras[N](
+    def bfs(source: N, target: N, neighbours: NeighbourIterator) -> int:
+        visited: set[N] = set()
+        queue = deque([(0, source)])
+        while queue:
+            cost, node = queue.popleft()
+            if node == target:
+                return cost
+            if node in visited:
+                continue
+            visited.add(node)
+            for adj, w in neighbours(node):
+                if adj not in visited:
+                    queue.append((cost + w, adj))
+        raise RuntimeError(f"there is no path from {source} to {target}")
+
+    @staticmethod
+    def dijkstras(
         source: N,
-        neighbours: NeighbourIterator[N],
+        neighbours: NeighbourIterator,
     ) -> tuple[dict[N, int], dict[N, N]]:
         dist: dict[N, int] = {source: 0}
         prev: dict[N, N] = {}
@@ -55,12 +79,12 @@ class Graph[T]:
         return dist, prev
 
     @staticmethod
-    def a_star[N](
+    def a_star(
         source: N,
         target: N,
         heuristic: Callable[[N], int],
-        neighbours: NeighbourIterator[N],
-    ):
+        neighbours: NeighbourIterator,
+    ) -> int:
         dist: dict[N, int] = {source: 0}
         visited: set[N] = set()
         pq = PQ[int, complex]()
@@ -79,77 +103,82 @@ class Graph[T]:
                     pq.push(tentative + heuristic(adj), adj)
         raise RuntimeError(f"there is no path from {source} to {target}")
 
+    ### Inbuilts
 
-class GGraph(Graph):
-    """Grid based Graph"""
+    def __contains__(self, node: N) -> bool:
+        return node in self.nodes
 
-    type Node = complex
-    type EdgeDict = dict[Node, dict[Node, int]]
+    def __len__(self) -> int:
+        return len(self.nodes)
 
-    DIR = (-1j, 1j, -1, 1)
-    UDLR = {c: d for c, d in zip("UDLR", DIR)}
-    UDLR_OPP = {"U": "D", "D": "U", "L": "R", "R": "L"}
+    def __iter__(self):
+        return iter(self.nodes)
+
+    def __getitem__(self, node: N):
+        return self.nodes[node]
+
+    def __setitem__(self, node: N, value: V) -> None:
+        self.add_node(node, value)
+
+    def __repr__(self) -> str:
+        return f"GGraph(V={len(self)}, E={sum(len(self.edges[n]) for n in self.edges)})"
+
+    def __str__(self) -> str:
+        return "\n".join(["".join(row) for row in self.as_grid()])
+
+
+class UniGraph[N, V](Graph[N, V]):
+    """Unidirected Graph"""
 
     ### Initialisers
 
-    def __init__(self, width: int, height: int):
-        self.width = width
-        self.height = height
-        self.nodes: dict[GGraph.Node, str] = {}
-        self.edges: GGraph.EdgeDict = {}
+    def __init__(self):
+        super().__init__()
 
     @classmethod
-    def from_lines(
-        cls, lines: list[str], is_node: Callable[[str], bool] = lambda _: True
-    ) -> "GGraph":
-        graph = cls(len(lines[0]), len(lines))
-        graph.nodes = {
-            x + y * 1j: c for y, row in enumerate(lines) for x, c in enumerate(row) if is_node(c)
-        }
-        graph.edges = {n: {n + d: 1 for d in cls.DIR if n + d in graph.nodes} for n in graph.nodes}
+    def from_edges(cls, edges: dict[N, Iterable[N]], default: V) -> "UniGraph":
+        graph = cls()
+        for u, adj in edges.items():
+            graph.add_node(u, default)
+            for v in adj:
+                graph.add_node(v, default)
+                graph.add_edge(u, v)
+        return graph
+
+    @classmethod
+    def from_edges_w(cls, edges: dict[N, Iterable[tuple[N, int]]], default: V) -> "UniGraph":
+        graph = cls()
+        for u, adj in edges.items():
+            graph.add_node(u, default)
+            for v, w in adj:
+                graph.add_node(v, default)
+                graph.add_edge(u, v, weight=w)
         return graph
 
     ### General
 
-    def add_node(self, node: Node, value: str) -> None:
-        self.nodes[node] = value
-        if node not in self.edges:
-            self.edges[node] = {}
-
-    def add_edge(self, u: Node, v: Node, weight: int = 1) -> None:
+    def add_edge(self, u: N, v: N, weight: int = 1) -> None:
         if u not in self.edges:
             self.edges[u] = {}
         self.edges[u][v] = weight
-
-    def find_all(self, value: str) -> Iterator[Node]:
-        for node, v in self.nodes.items():
-            if v == value:
-                yield node
-
-    def find(self, value: str) -> Node:
-        return next(self.find_all(value))
+        if v not in self.edges:
+            self.edges[v] = {}
+        self.edges[v][u] = weight
 
     ### Pathfinding and Searches
 
-    def bfs(self, source: Node, target: Node) -> int:
-        visited: set[GGraph.Node] = set()
-        queue = deque([(0, source)])
-        while queue:
-            cost, node = queue.popleft()
-            if node == target:
-                return cost
-            if node in visited:
-                continue
-            visited.add(node)
-            for adj, w in self.edges[node].items():
-                if adj not in visited:
-                    queue.append((cost + w, adj))
-        raise RuntimeError(f"there is no path from {source} to {target}")
+    def bfs(self, source: N, target: N) -> int:
+        return Graph.bfs(source, target, lambda n: self.edges[n].items())
 
-    def dijkstras(self, source: complex) -> tuple[dict[Node, int], dict[Node, Node]]:
+    def dijkstras(self, source: N) -> tuple[dict[N, int], dict[N, N]]:
         return Graph.dijkstras(source, lambda n: self.edges[n].items())
 
-    def a_star(self, source: Node, target: Node, heuristic: Callable[[Node], int] = lambda _: 0):
+    def a_star(
+        self,
+        source: N,
+        target: N,
+        heuristic: Callable[[N], int] = lambda _: 0,
+    ):
         return Graph.a_star(source, target, heuristic, lambda n: self.edges[n].items())
 
     ### Transforms
@@ -160,28 +189,59 @@ class GGraph(Graph):
             grid[int(n.imag)][int(n.real)] = self[n]
         return grid
 
-    ### Inbuilts
 
-    def __contains__(self, node: Node) -> bool:
-        return node in self.nodes
+class GGraph(Graph[complex, str]):
+    """Grid based Graph"""
 
-    def __len__(self) -> int:
-        return len(self.nodes)
+    type Node = complex
 
-    def __iter__(self):
-        return iter(self.nodes)
+    DIR = (-1j, 1j, -1, 1)
+    UDLR = {c: d for c, d in zip("UDLR", DIR)}
+    UDLR_OPP = {"U": "D", "D": "U", "L": "R", "R": "L"}
 
-    def __getitem__(self, node: Node):
-        return self.nodes[node]
+    ### Initialisers
 
-    def __setitem__(self, node: Node, value: str) -> None:
-        self.add_node(node, value)
+    def __init__(self, width: int, height: int):
+        super().__init__()
+        self.width = width
+        self.height = height
 
-    def __repr__(self) -> str:
-        return f"GGraph(V={len(self)}, E={sum(len(self.edges[n]) for n in self.edges)})"
+    @classmethod
+    def from_lines(
+        cls,
+        lines: list[str],
+        is_node: Callable[[str], bool] = lambda _: True,
+    ) -> "GGraph":
+        graph = cls(len(lines[0]), len(lines))
+        graph.nodes = {
+            x + y * 1j: c for y, row in enumerate(lines) for x, c in enumerate(row) if is_node(c)
+        }
+        graph.edges = {n: {n + d: 1 for d in cls.DIR if n + d in graph.nodes} for n in graph.nodes}
+        return graph
 
-    def __str__(self) -> str:
-        return "\n".join(["".join(row) for row in self.as_grid()])
+    ### Pathfinding and Searches
+
+    def bfs(self, source: Node, target: Node) -> int:
+        return Graph.bfs(source, target, lambda n: self.edges[n].items())
+
+    def dijkstras(self, source: Node) -> tuple[dict[Node, int], dict[Node, Node]]:
+        return Graph.dijkstras(source, lambda n: self.edges[n].items())
+
+    def a_star(
+        self,
+        source: Node,
+        target: Node,
+        heuristic: Callable[[Node], int] = lambda _: 0,
+    ):
+        return Graph.a_star(source, target, heuristic, lambda n: self.edges[n].items())
+
+    ### Transforms
+
+    def as_grid(self) -> list[list[str]]:
+        grid = [["#" for _ in range(self.width)] for _ in range(self.height)]
+        for n in self:
+            grid[int(n.imag)][int(n.real)] = self[n]
+        return grid
 
 
 class PQ[C: SupportsRichComparison, T]:
