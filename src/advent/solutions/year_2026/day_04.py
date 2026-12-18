@@ -15,7 +15,7 @@ class Day04(Solver):
 
     @cached_property
     def barcodes(self) -> list[str]:
-        return self.input.lines()
+        return list(self.input.lines())
 
     def valid_sequence_length(self, barcode: str, length: int) -> bool:
         sequences = self.utils.chunks(barcode, length, exact=False)

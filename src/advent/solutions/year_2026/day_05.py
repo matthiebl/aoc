@@ -46,7 +46,7 @@ class Day05(Solver):
 
         This solution uses BFS to
         """
-        possibilities = defaultdict(lambda: float("inf"))
+        possibilities: dict[int, int | float] = defaultdict(lambda: float("inf"))
         queue = deque([(0, 0)])
 
         while queue:

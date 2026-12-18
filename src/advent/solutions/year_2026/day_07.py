@@ -26,12 +26,12 @@ class Day07(Solver):
         x_symbols, y_symbols = {}, {}
         x_solver, y_solver = z3.Solver(), z3.Solver()
 
-        def get_x(name: str):
+        def get_x(name: str) -> z3.Symbol:
             if name not in x_symbols:
                 x_symbols[name] = z3.Real(f"{name}_x")
             return x_symbols[name]
 
-        def get_y(name: str):
+        def get_y(name: str) -> z3.Symbol:
             if name not in y_symbols:
                 y_symbols[name] = z3.Real(f"{name}_y")
             return y_symbols[name]

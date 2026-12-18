@@ -48,7 +48,7 @@ class Day09(Solver):
         """Solve part 2."""
         grid = self.grid
 
-        restrictions = defaultdict(set)
+        restrictions: dict[Point, set[str]] = defaultdict(set)
 
         changed = True
         while changed:
@@ -70,21 +70,21 @@ class Day09(Solver):
 
         return self.time_cost(grid)
 
-    def creates_loop(self, grid: Grid, point: Point, trace: str) -> bool:
+    def creates_loop(self, grid: Grid[str], point: Point, trace: str) -> bool:
         a, b = [point + dp for dp in self.possible_moves[trace]]
         if grid.get(a) == ".":
             a, b = b, a
         last = point
         while grid.get(a) != ".":
-            (next,) = set([a + dp for dp in self.possible_moves[grid.get(a)]]) - {last}
+            (next,) = set([a + dp for dp in self.possible_moves[grid.get(a)]]) - {last}  # type: ignore[index]
             a, last = next, a
         return a == b
 
     def possible_tiles(
-        self, grid: Grid, point: Point, restrictions: dict[Point, set[str]] = {}
+        self, grid: Grid[str], point: Point, restrictions: dict[Point, set[str]] = {}
     ) -> set[str]:
         if grid.get(point) != ".":
-            return {grid.get(point)}
+            return {grid.get(point)}  # type: ignore[arg-type]
 
         potential = {
             (0, -1): {
@@ -118,7 +118,7 @@ class Day09(Solver):
 
         return possible
 
-    def time_cost(self, grid) -> int:
+    def time_cost(self, grid: Grid) -> int:
         tile_cost = {
             "#": 0,
             ".": 0,

@@ -3,7 +3,7 @@
 https://adventofcode.com/2026/day/12
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable
 from functools import cached_property
 
 from advent.core import Solver
@@ -47,7 +47,7 @@ class Day12(Solver):
         for name, g in self.mundane.items():
             costs[0][name] = {}
             for door, dir in self.door_positions.items():
-                dist, _ = g.dijkstras(door)
+                dist, _ = g.dijkstras_simple(door)
                 costs[0][name][dir] = {
                     nd: dist[n] for n, nd in self.door_positions.items() if n != door and n in dist
                 }
@@ -65,7 +65,7 @@ class Day12(Solver):
 
                 def neighbours(
                     state: tuple[complex, str],
-                ) -> Iterator[tuple[tuple[complex, str], int]]:
+                ) -> Iterable[tuple[tuple[complex, str], int]]:
                     node, in_dir = state
                     for out_dir, weight in costs[depth - 1][g[node]][in_dir].items():
                         adj = node + GGraph.UDLR[out_dir]
@@ -74,7 +74,9 @@ class Day12(Solver):
                         yield (node, out_dir), weight
 
                 for door, dir in self.door_positions.items():
-                    dist, _ = self.Graph.dijkstras((door, dir), neighbours=neighbours)
+                    dist, _ = self.Graph[tuple[complex, str], None].dijkstras(
+                        (door, dir), neighbours=neighbours
+                    )
                     costs[depth][name][dir] = {
                         nd: dist[n, nd]
                         for n, nd in self.door_positions.items()

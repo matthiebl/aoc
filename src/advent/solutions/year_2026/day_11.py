@@ -16,8 +16,8 @@ class Day11(Solver):
         instructions = []
         for line in self.input.lines():
             add = "+" in line
-            [a, *b] = line.nums()
-            b = 0 if not b else b[0]
+            [a, *bs] = line.nums()
+            b = 0 if not bs else bs[0]
             cmp = "<" if "<" in line else ">" if ">" in line else ""
             instructions.append((add, a, cmp, b))
         return instructions

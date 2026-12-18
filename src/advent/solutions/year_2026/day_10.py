@@ -3,6 +3,7 @@
 https://adventofcode.com/2026/day/10
 """
 
+from collections.abc import Iterator
 from functools import cached_property
 
 from advent.core import Solver
@@ -32,7 +33,7 @@ class Day10(Solver):
     def part1(self) -> int:
         """Solve part 1."""
         return self.utils.mul(
-            sum(maze.bfs(maze.find("@"), maze.find("S")) for maze in mazes)
+            sum(maze.bfs_simple(maze.find("@"), maze.find("S")) for maze in mazes)
             for mazes in self.all_mazes
         )
 
@@ -42,9 +43,9 @@ class Day10(Solver):
         for mazes in self.all_mazes:
             start = tuple(maze.find("@") for maze in mazes)
             end = tuple(maze.find("S") for maze in mazes)
-            dists = [maze.dijkstras(n)[0] for maze, n in zip(mazes, end)]
+            dists = [maze.dijkstras_simple(n)[0] for maze, n in zip(mazes, end)]
 
-            def neighbours(state: tuple[complex, ...]):
+            def neighbours(state: tuple[complex, ...]) -> Iterator[tuple[tuple[complex, ...], int]]:
                 for d in (1, -1, 1j, -1j):
                     yield tuple(p + d if p + d in maze else p for maze, p in zip(mazes, state)), 1
 

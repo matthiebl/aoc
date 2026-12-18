@@ -48,11 +48,11 @@ class Day06(Solver):
 
         corners = [n for n in self.graph if len(self.graph.edges[n]) == 2]
 
-        dist_a, _ = self.graph.dijkstras(corners[0])
+        dist_a, _ = self.graph.dijkstras_simple(corners[0])
         dist_b: dict[int, int] = {}
         for corner in corners:
             if dist_a[corner] == size - 1:
-                dist_b, _ = self.graph.dijkstras(corner)
+                dist_b, _ = self.graph.dijkstras_simple(corner)
                 break
 
         for n in self.graph:

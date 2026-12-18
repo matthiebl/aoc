@@ -1,7 +1,7 @@
 """Graph utilities"""
 
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from heapq import heappop, heappush
 from typing import TYPE_CHECKING
@@ -13,9 +13,9 @@ if TYPE_CHECKING:
 class Graph[N, V]:
     """Graph operations"""
 
-    type NeighbourIterator = Callable[[N], Iterator[tuple[N, int]]]
+    type NeighbourIterator[M] = Callable[[M], Iterable[tuple[M, int]]]
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.nodes: dict[N, V] = {}
         self.edges: dict[N, dict[N, int]] = {}
 
@@ -42,7 +42,7 @@ class Graph[N, V]:
     ### Pathfinding and Searches
 
     @staticmethod
-    def bfs(source: N, target: N, neighbours: NeighbourIterator) -> int:
+    def bfs(source: N, target: N, neighbours: NeighbourIterator[N]) -> int:
         visited: set[N] = set()
         queue = deque([(0, source)])
         while queue:
@@ -60,7 +60,7 @@ class Graph[N, V]:
     @staticmethod
     def dijkstras(
         source: N,
-        neighbours: NeighbourIterator,
+        neighbours: NeighbourIterator[N],
     ) -> tuple[dict[N, int], dict[N, N]]:
         dist: dict[N, int] = {source: 0}
         prev: dict[N, N] = {}
@@ -83,11 +83,11 @@ class Graph[N, V]:
         source: N,
         target: N,
         heuristic: Callable[[N], int],
-        neighbours: NeighbourIterator,
+        neighbours: NeighbourIterator[N],
     ) -> int:
         dist: dict[N, int] = {source: 0}
         visited: set[N] = set()
-        pq = PQ[int, complex]()
+        pq = PQ[int, N]()
         pq.push(0, source)
         while pq:
             _, node = pq.pop()
@@ -111,10 +111,10 @@ class Graph[N, V]:
     def __len__(self) -> int:
         return len(self.nodes)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[N]:
         return iter(self.nodes)
 
-    def __getitem__(self, node: N):
+    def __getitem__(self, node: N) -> V:
         return self.nodes[node]
 
     def __setitem__(self, node: N, value: V) -> None:
@@ -123,20 +123,17 @@ class Graph[N, V]:
     def __repr__(self) -> str:
         return f"GGraph(V={len(self)}, E={sum(len(self.edges[n]) for n in self.edges)})"
 
-    def __str__(self) -> str:
-        return "\n".join(["".join(row) for row in self.as_grid()])
-
 
 class UniGraph[N, V](Graph[N, V]):
     """Unidirected Graph"""
 
     ### Initialisers
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
     @classmethod
-    def from_edges(cls, edges: dict[N, Iterable[N]], default: V) -> "UniGraph":
+    def from_edges(cls, edges: Mapping[N, Iterable[N]], default: V) -> "UniGraph":
         graph = cls()
         for u, adj in edges.items():
             graph.add_node(u, default)
@@ -146,7 +143,7 @@ class UniGraph[N, V](Graph[N, V]):
         return graph
 
     @classmethod
-    def from_edges_w(cls, edges: dict[N, Iterable[tuple[N, int]]], default: V) -> "UniGraph":
+    def from_edges_w(cls, edges: Mapping[N, Iterable[tuple[N, int]]], default: V) -> "UniGraph":
         graph = cls()
         for u, adj in edges.items():
             graph.add_node(u, default)
@@ -167,27 +164,19 @@ class UniGraph[N, V](Graph[N, V]):
 
     ### Pathfinding and Searches
 
-    def bfs(self, source: N, target: N) -> int:
+    def bfs_simple(self, source: N, target: N) -> int:
         return Graph.bfs(source, target, lambda n: self.edges[n].items())
 
-    def dijkstras(self, source: N) -> tuple[dict[N, int], dict[N, N]]:
+    def dijkstras_simple(self, source: N) -> tuple[dict[N, int], dict[N, N]]:
         return Graph.dijkstras(source, lambda n: self.edges[n].items())
 
-    def a_star(
+    def a_star_simple(
         self,
         source: N,
         target: N,
         heuristic: Callable[[N], int] = lambda _: 0,
-    ):
+    ) -> int:
         return Graph.a_star(source, target, heuristic, lambda n: self.edges[n].items())
-
-    ### Transforms
-
-    def as_grid(self) -> list[list[str]]:
-        grid = [["#" for _ in range(self.width)] for _ in range(self.height)]
-        for n in self:
-            grid[int(n.imag)][int(n.real)] = self[n]
-        return grid
 
 
 class GGraph(Graph[complex, str]):
@@ -209,7 +198,7 @@ class GGraph(Graph[complex, str]):
     @classmethod
     def from_lines(
         cls,
-        lines: list[str],
+        lines: Sequence[str],
         is_node: Callable[[str], bool] = lambda _: True,
     ) -> "GGraph":
         graph = cls(len(lines[0]), len(lines))
@@ -221,18 +210,18 @@ class GGraph(Graph[complex, str]):
 
     ### Pathfinding and Searches
 
-    def bfs(self, source: Node, target: Node) -> int:
+    def bfs_simple(self, source: Node, target: Node) -> int:
         return Graph.bfs(source, target, lambda n: self.edges[n].items())
 
-    def dijkstras(self, source: Node) -> tuple[dict[Node, int], dict[Node, Node]]:
+    def dijkstras_simple(self, source: Node) -> tuple[dict[Node, int], dict[Node, Node]]:
         return Graph.dijkstras(source, lambda n: self.edges[n].items())
 
-    def a_star(
+    def a_star_simple(
         self,
         source: Node,
         target: Node,
         heuristic: Callable[[Node], int] = lambda _: 0,
-    ):
+    ) -> int:
         return Graph.a_star(source, target, heuristic, lambda n: self.edges[n].items())
 
     ### Transforms
@@ -243,24 +232,29 @@ class GGraph(Graph[complex, str]):
             grid[int(n.imag)][int(n.real)] = self[n]
         return grid
 
+    ### Inbuilts
+
+    def __str__(self) -> str:
+        return "\n".join(["".join(row) for row in self.as_grid()])
+
 
 class PQ[C: SupportsRichComparison, T]:
     """Thin `heapq` wrapper so that item data is not compared."""
 
-    def __init__(self):
-        self.heap: list[PQ.Item] = []
+    def __init__(self) -> None:
+        self.heap: list[PQ.Item[C, T]] = []
 
     def push(self, cost: C, item: T) -> None:
-        heappush(self.heap, PQ.Item(cost, item))
+        heappush(self.heap, PQ.Item[C, T](cost, item))
 
     def pop(self) -> tuple[C, T]:
-        item: PQ.Item = heappop(self.heap)
+        item: PQ.Item[C, T] = heappop(self.heap)
         return item.cost, item.item
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.heap)
 
     @dataclass(order=True)
-    class Item:
-        cost: C
-        item: T = field(compare=False)
+    class Item[Z, I]:
+        cost: Z
+        item: I = field(compare=False)

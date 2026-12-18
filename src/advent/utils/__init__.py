@@ -1,8 +1,17 @@
 from collections import deque
 from collections.abc import Generator, Iterable
+from typing import overload
 
 
 class Utils:
+    @staticmethod
+    @overload
+    def mul(it: Iterable[int], start: int = 1) -> int: ...
+
+    @staticmethod
+    @overload
+    def mul(it: Iterable[float], start: float = 1.0) -> float: ...
+
     @staticmethod
     def mul(it: Iterable[int | float], start: int | float = 1) -> int | float:
         """Similar to sum, returns the multiplication of all numbers in the iterable."""
