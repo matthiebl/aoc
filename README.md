@@ -55,14 +55,11 @@ aoc run 2015 1
 pytest
 
 # Lint code
-ruff check .
+ruff check src/
 
 # Type check
 mypy src/
 
 # Format code
-ruff format .
-
-# Run tests
-python3 -m pytest
+ruff format src/
 ```
