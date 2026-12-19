@@ -35,11 +35,11 @@ def main() -> None:
     input_parser = run_parser.add_mutually_exclusive_group()
     input_parser.add_argument("--input", "-i", type=str, help="Alternate input file path")
     input_parser.add_argument(
-        "--stdin",
-        "-s",
+        "--example",
+        "-x",
         action="store_true",
         default=False,
-        help="Read input from stdin",
+        help="Read input from example file",
     )
     run_parser.add_argument(
         "--parts",
@@ -59,7 +59,8 @@ def main() -> None:
     if args.command == "new":
         create_day_template(args.year, args.day)
     elif args.command == "run":
-        run_solution(args.year, args.day, args.input, args.stdin, args.parts)
+        input_path = _get_input_path(args.year, args.day, args.input, args.example)
+        run_solution(args.year, args.day, input_path, args.parts)
     elif args.command == "test":
         test_solutions(args.year)
     else:
@@ -133,6 +134,9 @@ def create_day_template(year: int, day: int) -> None:
         input_path = Path(f"inputs/{year}/day_{day:02d}.txt")
         fetch_input(year, day, input_path)
         console.print(f"[green]✓[/green] Downloaded input to {input_path}")
+
+        example_path = Path(f"inputs/{year}/day_{day:02d}_example.txt")
+        example_path.write_text("")
     except Exception as e:
         console.print(f"[yellow]⚠[/yellow] Could not fetch input: {e}")
 
@@ -141,19 +145,15 @@ def run_solution(
     year: int,
     day: int,
     input_path: str | None,
-    from_stdin: bool,
     parts: list[int],
 ) -> None:
     """Run a solution for a specific day."""
     try:
-        if not from_stdin and input_path is None:
+        if input_path is None:
             _get_default_solution_input(year, day)
 
         solver = _get_solver(year, day)
-        if from_stdin:
-            solver.load_input(literal=sys.stdin.read())
-        else:
-            solver.load_input(input_path=input_path)
+        solver.load_input(input_path=input_path)
 
         console.print(
             Panel(f"[bold cyan]Advent of Code {year} - Day {day}[/bold cyan]", expand=False)
@@ -183,6 +183,12 @@ def run_solution(
     except FileNotFoundError as e:
         console.print(f"[red]✗[/red] {e}")
         sys.exit(1)
+
+
+def _get_input_path(year: int, day: int, path: str | None, example: bool) -> str:
+    if example:
+        return f"inputs/{year}/day_{day:02d}_example.txt"
+    return path
 
 
 def test_solutions(year: int) -> None:
