@@ -184,7 +184,7 @@ class GGraph(Graph[complex, str]):
 
     type Node = complex
 
-    DIR = (-1j, 1j, -1, 1)
+    DIR = (-1j, 1j, -1 + 0j, 1 + 0j)
     UDLR = {c: d for c, d in zip("UDLR", DIR)}
     UDLR_OPP = {"U": "D", "D": "U", "L": "R", "R": "L"}
 

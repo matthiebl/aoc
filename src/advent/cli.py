@@ -185,7 +185,7 @@ def run_solution(
         sys.exit(1)
 
 
-def _get_input_path(year: int, day: int, path: str | None, example: bool) -> str:
+def _get_input_path(year: int, day: int, path: str | None, example: bool) -> str | None:
     if example:
         return f"inputs/{year}/day_{day:02d}_example.txt"
     return path
