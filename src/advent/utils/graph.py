@@ -188,6 +188,12 @@ class GGraph(Graph[complex, str]):
     UDLR = {c: d for c, d in zip("UDLR", DIR)}
     UDLR_OPP = {"U": "D", "D": "U", "L": "R", "R": "L"}
 
+    NSWE = {c: d for c, d in zip("NSWE", DIR)}
+    NSWE_OPP = {"N": "S", "S": "N", "W": "E", "E": "W"}
+
+    CARR = {c: d for c, d in zip("^v<>", DIR)}
+    CARR_OPP = {"^": "v", "v": "^", "<": ">", ">": "<"}
+
     ### Initialisers
 
     def __init__(self, width: int, height: int):
