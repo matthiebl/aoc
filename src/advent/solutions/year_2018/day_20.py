@@ -16,7 +16,7 @@ class Day20(Solver):
     @cached_property
     def distances(self) -> list[int]:
         pos = []
-        dists = defaultdict(int)
+        dists: dict[complex, int] = defaultdict(int)
         curr, prev = 0j, 0j
         for c in self.input[1:-1]:
             if c == "(":
