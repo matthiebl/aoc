@@ -45,6 +45,15 @@ class Utils:
                 yield tuple(window)
 
     @staticmethod
+    def manhattan(a: Iterable[int], b: Iterable[int] | None = None) -> int:
+        if b is None:
+            from itertools import repeat
+
+            b = repeat(0)
+
+        return sum(abs(ai - bi) for ai, bi in zip(a, b))
+
+    @staticmethod
     def euclidean_distance(
         a: Iterable[int], b: Iterable[int] | None = None, relative: bool = False
     ) -> float:
