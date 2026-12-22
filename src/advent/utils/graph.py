@@ -2,12 +2,13 @@
 
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
 from heapq import heappop, heappush
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from _typeshed import SupportsRichComparison
+
+infinity = float("inf")
 
 
 class Graph[N, V]:
@@ -72,7 +73,7 @@ class Graph[N, V]:
                 continue
             for adj, w in neighbours(node):
                 tentative = cost + w
-                if adj not in dist or tentative < dist[adj]:
+                if tentative < dist.get(adj, infinity):
                     dist[adj] = tentative
                     prev[adj] = node
                     pq.push(tentative, adj)
@@ -96,9 +97,10 @@ class Graph[N, V]:
             if node in visited:
                 continue
             visited.add(node)
+            distance = dist[node]
             for adj, w in neighbours(node):
-                tentative = dist[node] + w
-                if adj not in dist or tentative < dist[adj]:
+                tentative = distance + w
+                if tentative < dist.get(adj, infinity):
                     dist[adj] = tentative
                     pq.push(tentative + heuristic(adj), adj)
         raise RuntimeError(f"there is no path from {source} to {target}")
@@ -248,19 +250,17 @@ class PQ[C: SupportsRichComparison, T]:
     """Thin `heapq` wrapper so that item data is not compared."""
 
     def __init__(self) -> None:
-        self.heap: list[PQ.Item[C, T]] = []
+        from itertools import count
+
+        self.heap: list[tuple[C, int, T]] = []
+        self.sequence = count()
 
     def push(self, cost: C, item: T) -> None:
-        heappush(self.heap, PQ.Item[C, T](cost, item))
+        heappush(self.heap, (cost, next(self.sequence), item))
 
     def pop(self) -> tuple[C, T]:
-        item: PQ.Item[C, T] = heappop(self.heap)
-        return item.cost, item.item
+        cost, _, item = heappop(self.heap)
+        return cost, item
 
     def __len__(self) -> int:
         return len(self.heap)
-
-    @dataclass(order=True)
-    class Item[Z, I]:
-        cost: Z
-        item: I = field(compare=False)
